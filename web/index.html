@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FinShield — Fraud &amp; Mule-Ring Graph ML</title>
+  <style>
+    :root { --bg: #0b1120; --card: #111827; --border: #1f2937; --text: #f8fafc; --muted: #94a3b8; --accent: #38bdf8; }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding: 24px; }
+    .wrap { max-width: 980px; margin: 0 auto; }
+    h1 { margin: 0 0 4px; font-size: 1.5rem; }
+    .sub { color: var(--muted); margin-bottom: 18px; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+    @media (max-width: 760px) { .grid { grid-template-columns: 1fr; } }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px; }
+    label { display: block; margin: 10px 0 4px; font-size: 0.85rem; color: var(--muted); }
+    input[type=number], input[type=range] { width: 100%; }
+    button { background: var(--accent); color: #082f49; border: none; padding: 10px 16px; border-radius: 8px; font-weight: 700; cursor: pointer; margin-top: 12px; }
+    .node { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid var(--border); font-size: 0.88rem; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>FinShield — Real-Time Fraud &amp; Mule-Ring Detector</h1>
+    <div class="sub">SGD Logistic Regression + Graph Risk Propagation + Log-Odds Feature Attribution</div>
+    <div class="grid">
+      <div class="card">
+        <h3 style="margin-top:0">Test Transaction</h3>
+        <label>Amount ($)</label>
+        <input id="amount" type="number" value="1850" />
+        <label>1-Hour Velocity (tx count)</label>
+        <input id="vel" type="number" value="6" />
+        <label>Graph Mule-Ring Risk (<span id="grVal">0.55</span>)</label>
+        <input id="gr" type="range" min="0" max="1" step="0.05" value="0.55" oninput="document.getElementById('grVal').textContent=this.value" />
+        <label><input id="geo" type="checkbox" checked /> Geo Mismatch (IP ≠ Card)</label>
+        <label><input id="dev" type="checkbox" checked /> New Device Fingerprint</label>
+        <label><input id="night" type="checkbox" /> Late Night (00:00–05:00)</label>
+        <button onclick="scoreTx()">Score Transaction</button>
+      </div>
+      <div class="card">
+        <h3 style="margin-top:0">Model Decision &amp; Attribution</h3>
+        <div id="decision" style="font-size:1.5rem;font-weight:700;margin-bottom:10px;">—</div>
+        <div id="contribs"></div>
+        <h4 style="margin:16px 0 8px;">Mule-Ring Graph Propagated Risks</h4>
+        <div id="graphNodes"></div>
+      </div>
+    </div>
+  </div>
+  <script>
+    async function scoreTx() {
+      const payload = {
+        amount: Number(document.getElementById('amount').value),
+        velocity_1h: Number(document.getElementById('vel').value),
+        graph_ring_risk: Number(document.getElementById('gr').value),
+        geo_mismatch: document.getElementById('geo').checked,
+        new_device: document.getElementById('dev').checked,
+        night_tx: document.getElementById('night').checked
+      };
+      const res = await fetch('/api/score', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(payload) });
+      const d = await res.json();
+      document.getElementById('decision').textContent = `${d.decision} (${(d.fraud_probability*100).toFixed(1)}% fraud risk)`;
+      document.getElementById('contribs').innerHTML = Object.entries(d.feature_contributions).map(([k,v]) =>
+        `<div class="node"><span>${k}</span><span style="color:${v>0?'#f87171':'#34d399'}">${v>0?'+':''}${v}</span></div>`
+      ).join('');
+    }
+    async function loadGraph() {
+      const res = await fetch('/api/graph');
+      const g = await res.json();
+      document.getElementById('graphNodes').innerHTML = Object.entries(g.node_risks)
+        .sort((a,b) => b[1]-a[1])
+        .map(([n,r]) => `<div class="node"><span>${n}</span><span>${(r*100).toFixed(1)}%</span></div>`).join('');
+    }
+    scoreTx();
+    loadGraph();
+  </script>
+</body>
+</html>
