@@ -5,44 +5,85 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>FinShield — Fraud &amp; Mule-Ring Graph ML</title>
   <style>
-    :root { --bg: #0b1120; --card: #111827; --border: #1f2937; --text: #f8fafc; --muted: #94a3b8; --accent: #38bdf8; }
-    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
-    body { margin: 0; background: var(--bg); color: var(--text); padding: 24px; }
-    .wrap { max-width: 980px; margin: 0 auto; }
-    h1 { margin: 0 0 4px; font-size: 1.5rem; }
-    .sub { color: var(--muted); margin-bottom: 18px; }
-    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
-    @media (max-width: 760px) { .grid { grid-template-columns: 1fr; } }
-    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px; }
-    label { display: block; margin: 10px 0 4px; font-size: 0.85rem; color: var(--muted); }
-    input[type=number], input[type=range] { width: 100%; }
-    button { background: var(--accent); color: #082f49; border: none; padding: 10px 16px; border-radius: 8px; font-weight: 700; cursor: pointer; margin-top: 12px; }
-    .node { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid var(--border); font-size: 0.88rem; }
+    :root {
+      color-scheme: dark;
+      --canvas: oklch(0.145 0.008 235);
+      --surface: oklch(0.185 0.010 235);
+      --well: oklch(0.120 0.006 235);
+      --border: oklch(0.295 0.012 235);
+      --border-strong: oklch(0.390 0.014 235);
+      --text: oklch(0.955 0.004 235);
+      --text-muted: oklch(0.735 0.010 235);
+      --accent: oklch(0.670 0.155 225);
+      --accent-ink: oklch(0.145 0.020 225);
+      --pos: oklch(0.690 0.170 25);
+      --neg: oklch(0.720 0.150 155);
+      --ease-press: cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+    body { margin: 0; background: var(--canvas); color: var(--text); padding: 1.5rem; line-height: 1.5; }
+    .wrap { max-width: 62rem; margin: 0 auto; }
+    h1 { margin: 0; font-size: 1.5rem; font-weight: 700; letter-spacing: -0.02em; }
+    .sub { color: var(--text-muted); font-size: 0.9375rem; margin: 0.25rem 0 1.25rem; max-width: 65ch; }
+    .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+    @media (max-width: 48rem) { .grid { grid-template-columns: 1fr; } }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 1.125rem; }
+    h2 { margin: 0 0 0.75rem; font-size: 1.0625rem; font-weight: 600; }
+    .field { margin-bottom: 0.75rem; }
+    label { display: block; margin-bottom: 0.25rem; font-size: 0.875rem; color: var(--text-muted); }
+    input[type="number"] {
+      width: 100%; min-height: 44px; padding: 0.5rem 0.75rem; font-size: 1rem; border-radius: 8px;
+      background: var(--well); color: var(--text); border: 1px solid var(--border); font-variant-numeric: tabular-nums;
+    }
+    input[type="range"] { width: 100%; min-height: 44px; accent-color: var(--accent); }
+    .check { display: flex; align-items: center; gap: 0.5rem; min-height: 44px; font-size: 0.9375rem; color: var(--text); cursor: pointer; }
+    .check input { width: 1.125rem; height: 1.125rem; accent-color: var(--accent); }
+    button {
+      min-height: 44px; padding: 0.5rem 1rem; border-radius: 8px; font-size: 1rem; font-weight: 700;
+      background: var(--accent); color: var(--accent-ink); border: 1px solid var(--accent); cursor: pointer; margin-top: 0.5rem;
+      transition: background-color 140ms ease, transform 160ms var(--ease-press);
+    }
+    @media (hover: hover) and (pointer: fine) {
+      button:hover { background: color-mix(in srgb, var(--accent), #000 10%); }
+    }
+    button:active { transform: scale(0.97); }
+    button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .node { display: flex; justify-content: space-between; padding: 0.45rem 0; border-bottom: 1px solid var(--border); font-size: 0.875rem; font-variant-numeric: tabular-nums; }
+    @media (prefers-reduced-motion: reduce) {
+      button { transition: background-color 140ms ease; }
+      button:active { transform: none; }
+    }
   </style>
 </head>
 <body>
   <div class="wrap">
     <h1>FinShield — Real-Time Fraud &amp; Mule-Ring Detector</h1>
-    <div class="sub">SGD Logistic Regression + Graph Risk Propagation + Log-Odds Feature Attribution</div>
+    <p class="sub">SGD Logistic Regression with PageRank-style graph risk propagation and log-odds attribution.</p>
     <div class="grid">
       <div class="card">
-        <h3 style="margin-top:0">Test Transaction</h3>
-        <label>Amount ($)</label>
-        <input id="amount" type="number" value="1850" />
-        <label>1-Hour Velocity (tx count)</label>
-        <input id="vel" type="number" value="6" />
-        <label>Graph Mule-Ring Risk (<span id="grVal">0.55</span>)</label>
-        <input id="gr" type="range" min="0" max="1" step="0.05" value="0.55" oninput="document.getElementById('grVal').textContent=this.value" />
-        <label><input id="geo" type="checkbox" checked /> Geo Mismatch (IP ≠ Card)</label>
-        <label><input id="dev" type="checkbox" checked /> New Device Fingerprint</label>
-        <label><input id="night" type="checkbox" /> Late Night (00:00–05:00)</label>
+        <h2>Test Transaction</h2>
+        <div class="field">
+          <label for="amount">Amount ($)</label>
+          <input id="amount" type="number" value="1850" min="1" />
+        </div>
+        <div class="field">
+          <label for="vel">1-Hour Velocity (tx count)</label>
+          <input id="vel" type="number" value="6" min="0" />
+        </div>
+        <div class="field">
+          <label for="gr">Graph Mule-Ring Risk (<span id="grVal" style="font-variant-numeric:tabular-nums;">0.55</span>)</label>
+          <input id="gr" type="range" min="0" max="1" step="0.05" value="0.55" oninput="document.getElementById('grVal').textContent=Number(this.value).toFixed(2)" />
+        </div>
+        <label class="check"><input id="geo" type="checkbox" checked /> Geo Mismatch (IP ≠ Card)</label>
+        <label class="check"><input id="dev" type="checkbox" checked /> New Device Fingerprint</label>
+        <label class="check"><input id="night" type="checkbox" /> Late Night (00:00–05:00)</label>
         <button onclick="scoreTx()">Score Transaction</button>
       </div>
       <div class="card">
-        <h3 style="margin-top:0">Model Decision &amp; Attribution</h3>
-        <div id="decision" style="font-size:1.5rem;font-weight:700;margin-bottom:10px;">—</div>
+        <h2>Model Decision &amp; Attribution</h2>
+        <div id="decision" style="font-size:1.375rem;font-weight:700;margin-bottom:0.75rem;font-variant-numeric:tabular-nums;" aria-live="polite">—</div>
         <div id="contribs"></div>
-        <h4 style="margin:16px 0 8px;">Mule-Ring Graph Propagated Risks</h4>
+        <h2 style="margin:1.25rem 0 0.5rem;">Mule-Ring Graph Propagated Risks</h2>
         <div id="graphNodes"></div>
       </div>
     </div>
@@ -57,19 +98,23 @@
         new_device: document.getElementById('dev').checked,
         night_tx: document.getElementById('night').checked
       };
-      const res = await fetch('/api/score', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(payload) });
-      const d = await res.json();
-      document.getElementById('decision').textContent = `${d.decision} (${(d.fraud_probability*100).toFixed(1)}% fraud risk)`;
-      document.getElementById('contribs').innerHTML = Object.entries(d.feature_contributions).map(([k,v]) =>
-        `<div class="node"><span>${k}</span><span style="color:${v>0?'#f87171':'#34d399'}">${v>0?'+':''}${v}</span></div>`
-      ).join('');
+      try {
+        const res = await fetch('/api/score', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+        const d = await res.json();
+        document.getElementById('decision').textContent = `${d.decision} (${(d.fraud_probability * 100).toFixed(1)}% fraud risk)`;
+        document.getElementById('contribs').innerHTML = Object.entries(d.feature_contributions).map(([k, v]) =>
+          `<div class="node"><span>${k}</span><span style="color:${v > 0 ? 'var(--pos)' : 'var(--neg)'}">${v > 0 ? '+' : ''}${v.toFixed(3)}</span></div>`
+        ).join('');
+      } catch (err) {
+        document.getElementById('decision').textContent = 'Error scoring transaction.';
+      }
     }
     async function loadGraph() {
       const res = await fetch('/api/graph');
       const g = await res.json();
       document.getElementById('graphNodes').innerHTML = Object.entries(g.node_risks)
-        .sort((a,b) => b[1]-a[1])
-        .map(([n,r]) => `<div class="node"><span>${n}</span><span>${(r*100).toFixed(1)}%</span></div>`).join('');
+        .sort((a, b) => b[1] - a[1])
+        .map(([n, r]) => `<div class="node"><span>${n}</span><span>${(r * 100).toFixed(1)}%</span></div>`).join('');
     }
     scoreTx();
     loadGraph();
